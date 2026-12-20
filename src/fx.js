@@ -136,7 +136,7 @@ export function createCombatFX(scene) {
       if (b.active) continue;
       b.active = true; b.owner = o.owner; b.x = o.x; b.y = o.y; b.z = o.z;
       b.vx = o.vx; b.vy = o.vy; b.vz = o.vz; b.life = o.life ?? 4.2; b.damage = o.damage ?? 12;
-      b.radius = o.radius ?? (o.owner === 1 ? 0.21 : 0.25); b.trail = 0; b.index = i;
+      b.radius = o.radius ?? (o.owner === 1 ? 0.21 : 0.25); b.trail = 0; b.index = i; b.kind = o.kind || 'normal';
       return b;
     }
     return null;

@@ -55,6 +55,9 @@ uniform vec3 uSunDir;
 uniform float uTime;
 uniform float uCloudCover;
 uniform float uEnvMode;
+uniform float uNight;
+uniform float uStorm;
+uniform float uFlash;
 varying vec3 vWorldDir;
 
 ${SKY_NOISE_GLSL}
@@ -188,6 +191,34 @@ vec3 skyColor(vec3 dir, float time, float coverBoost){
   float burn = sunDisc * (0.36 + 0.64 * smoothstep(0.22, 0.01, hh));
   col = mix(col, sCol * 4.4, clamp(burn, 0.0, 1.0));
 
+  // ---- night / storm / lightning grading ----
+  if(uNight > 0.001){
+    float lumN = dot(col, vec3(0.25, 0.5, 0.25));
+    vec3 nightBase = mix(vec3(0.0012, 0.0030, 0.016), vec3(0.0045, 0.010, 0.036), smoothstep(0.0, 0.55, dir.y));
+    vec3 cN = col / (1.0 + 1.5 * col);
+    vec3 nightCol = nightBase * (0.55 + lumN * 0.40) + cN * vec3(0.055, 0.085, 0.17);
+    // horizon keeps a faint cool afterglow
+    nightCol += vec3(0.020, 0.028, 0.065) * exp(-max(dir.y, 0.0) * 9.0) * (0.35 + 0.65 * w);
+    float Rm = 0.024;
+    float moon = 1.0 - smoothstep(Rm * 0.86, Rm * 1.03, ang);
+    nightCol = mix(nightCol, vec3(0.82, 0.96, 1.25) * (0.72 + 0.28 * smoothstep(Rm, 0.0, ang)), moon * 0.95);
+    // halo around the moon
+    nightCol += vec3(0.16, 0.22, 0.36) * exp(-ang * 16.0) * 0.45;
+    vec2 spN = dir.xz / (dir.y + 0.22) * 42.0;
+    vec2 sidN = floor(spN); vec2 sfN = fract(spN) - 0.5;
+    float rn = hash21(sidN);
+    float starN = step(0.945, rn) * smoothstep(0.30, 0.025, length(sfN + (vec2(hash21(sidN + 3.7), hash21(sidN + 9.1)) - 0.5) * 0.6));
+    nightCol += vec3(0.65, 0.80, 1.15) * starN * (0.55 + 0.45 * sin(time * 1.6 + rn * 70.0)) * smoothstep(0.02, 0.22, dir.y) * 1.5;
+    col = mix(col, nightCol, smoothstep(0.06, 0.72, uNight));
+  }
+  if(uStorm > 0.001){
+    float lumS = dot(col, vec3(0.25, 0.5, 0.25));
+    vec3 stormCol = mix(col * vec3(0.36, 0.39, 0.52), vec3(lumS) * vec3(0.17, 0.20, 0.29), 0.58);
+    col = mix(col, stormCol, uStorm);
+  }
+  col += vec3(0.62, 0.74, 1.0) * uFlash * (0.22 + 0.50 * smoothstep(0.0, 0.55, dir.y)) * (1.0 - 0.4 * uNight);
+  col += vec3(1.0, 0.95, 0.85) * uFlash * 0.14 * pow(max(dot(dir, sunDir), 0.0), 4.0);
+
   if(uEnvMode > 0.5){
     float below = smoothstep(0.0, -0.25, dir.y);
     col = mix(col, vec3(0.010, 0.014, 0.028), below);
@@ -224,6 +255,9 @@ export function createSky(sunDir, time = 0) {
       uTime: { value: time },
       uCloudCover: { value: 0.0 },
       uEnvMode: { value: 0.0 },
+      uNight: { value: 0.0 },
+      uStorm: { value: 0.0 },
+      uFlash: { value: 0.0 },
     },
     side: THREE.BackSide,
     depthWrite: false,

@@ -113,6 +113,8 @@ uniform sampler2D uReflection;
 uniform mat4 uTexMatrix;
 uniform float uFoamStrength;
 uniform float uReflStrength;
+uniform float uNight;
+uniform float uStorm;
 
 varying vec3 vWorldPos;
 varying vec3 vBaseWorldPos;
@@ -270,6 +272,9 @@ void main(){
 
   float nearHullDark = inShip * (1.0 - smoothstep(0.0, 5.0, abs(sideX))) * smoothstep(0.0, 2.0, sideX + 1.0);
   deep *= 1.0 - 0.32 * nearHullDark;
+  // weather grading: cooler, deeper water at night / under storm clouds
+  deep *= mix(vec3(1.0), vec3(0.24, 0.32, 0.58), uNight * 0.92);
+  deep = mix(deep, deep * vec3(0.46, 0.52, 0.68), uStorm * 0.78);
 
   // ---------------- planar reflection ----------------
   float distortK = 1.35 + 0.90 * (1.0 - smoothstep(0.0, 110.0, dist));
@@ -310,12 +315,17 @@ void main(){
   vec3 foamCol = mix(foamCool, foamWarm, clamp(0.42 + 0.58 * facing, 0.0, 1.0));
   foamCol *= 0.66 + 0.42 * foamDetail;
   foamCol += vec3(0.72, 0.30, 0.11) * towardSun * 0.18;
+  foamCol *= mix(vec3(1.0), vec3(0.32, 0.42, 0.68), uNight * 0.88);
+  foamCol = mix(foamCol, foamCol * vec3(0.66, 0.72, 0.86), uStorm * 0.7);
   col = mix(col, foamCol, clamp(foamMask, 0.0, 1.0));
 
   // ---------------- aerial depth / horizon fog ----------------
   vec3 hdir = normalize(vec3(vWorldPos.x - cameraPosition.x, 0.0, vWorldPos.z - cameraPosition.z) + vec3(1e-4));
   vec3 fogCol = horizonBase(hdir, uSunDir) * 0.62;
-  float fog = 1.0 - exp(-dist * 0.00102);
+  fogCol *= mix(vec3(1.0), vec3(0.16, 0.22, 0.42), max(uNight * 0.85, uStorm * 0.8));
+  fogCol = mix(fogCol, vec3(dot(fogCol, vec3(0.333))) * vec3(0.22, 0.34, 0.72), uNight * 0.86);
+  fogCol = mix(fogCol, vec3(0.12, 0.16, 0.28), uStorm * 0.3 * (1.0 - uNight));
+  float fog = 1.0 - exp(-dist * mix(0.00102, 0.0019, max(uNight * 0.5, uStorm)));
   fog = clamp(fog, 0.0, 0.84);
   col = mix(col, fogCol, fog);
 
@@ -371,6 +381,8 @@ export function createOcean(sunDir) {
     uReflection: { value: null },
     uFoamStrength: { value: 1.0 },
     uReflStrength: { value: 1.0 },
+    uNight: { value: 0.0 },
+    uStorm: { value: 0.0 },
   };
   const mat = new THREE.ShaderMaterial({
     vertexShader: OCEAN_VERTEX,

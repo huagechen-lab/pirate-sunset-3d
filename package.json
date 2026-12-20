@@ -1,7 +1,7 @@
 {
   "name": "pirate-sunset-3d",
-  "version": "1.1.0",
-  "description": "Single-file procedural 3D pirate-ship sunset naval game (Three.js / WebGL2).",
+  "version": "1.2.0",
+  "description": "Single-file procedural 3D pirate-ship naval game (Three.js / WebGL2) with 5 modes, boss fights, upgrades, weather and mobile/PWA support.",
   "license": "MIT",
   "homepage": "https://huagechen-lab.github.io/pirate-sunset-3d/",
   "repository": {

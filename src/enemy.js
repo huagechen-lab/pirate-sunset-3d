@@ -45,51 +45,48 @@ const EMR = {
 function eMastPoint(m, y) { return V3(0, y, m.baseZ - (y - m.baseY) * m.rake); }
 
 // ---------------- enemy procedural textures ----------------
-function makeEnemyClothTextures() {
+function makeEnemyClothTextures(ally = false) {
   const W = 512, H = 1024;
-  const rng = mulberry32(5151);
+  const rng = mulberry32(ally ? 6262 : 5151);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, '#483862'); g.addColorStop(0.5, '#372b52'); g.addColorStop(1, '#241d3c');
+  if (ally) { g.addColorStop(0, '#e3dcc8'); g.addColorStop(0.5, '#c9c3ae'); g.addColorStop(1, '#a9a898'); }
+  else { g.addColorStop(0, '#483862'); g.addColorStop(0.5, '#372b52'); g.addColorStop(1, '#241d3c'); }
   x.fillStyle = g; x.fillRect(0, 0, W, H);
-  // mottled rot
   for (let i = 0; i < 42; i++) {
     const cx = rng() * W, cy = rng() * H, r = 40 + rng() * 150;
     const gr = x.createRadialGradient(cx, cy, 0, cx, cy, r);
     const dark = rng() > 0.42;
-    gr.addColorStop(0, dark ? 'rgba(8,6,16,0.22)' : 'rgba(110,68,130,0.13)');
+    gr.addColorStop(0, ally ? (dark ? 'rgba(60,72,80,0.14)' : 'rgba(255,250,235,0.2)') : (dark ? 'rgba(8,6,16,0.22)' : 'rgba(110,68,130,0.13)'));
     gr.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = gr; x.fillRect(cx - r, cy - r, r * 2, r * 2);
   }
-  // panels & stitches
   const panels = 4, pw = W / panels;
   for (let p = 0; p <= panels; p++) {
     const px = Math.round(p * pw);
-    x.fillStyle = 'rgba(10,8,18,0.55)'; x.fillRect(px - 2, 0, 4, H);
-    x.fillStyle = 'rgba(190,120,150,0.18)'; x.fillRect(px + 2, 0, 2, H);
-    x.strokeStyle = 'rgba(200,90,110,0.34)'; x.lineWidth = 1.6; x.setLineDash([6, 6]);
+    x.fillStyle = ally ? 'rgba(70,62,48,0.4)' : 'rgba(10,8,18,0.55)'; x.fillRect(px - 2, 0, 4, H);
+    x.fillStyle = ally ? 'rgba(255,250,235,0.30)' : 'rgba(190,120,150,0.18)'; x.fillRect(px + 2, 0, 2, H);
+    x.strokeStyle = ally ? 'rgba(24,120,128,0.42)' : 'rgba(200,90,110,0.34)'; x.lineWidth = 1.6; x.setLineDash([6, 6]);
     for (const off of [-8, 8]) { x.beginPath(); x.moveTo(px + off, 0); x.lineTo(px + off, H); x.stroke(); }
     x.setLineDash([]);
   }
-  // reef bands
   for (const yy of [190, 390]) {
-    x.fillStyle = 'rgba(12,9,20,0.5)'; x.fillRect(0, yy - 10, W, 20);
-    x.strokeStyle = 'rgba(190,80,100,0.35)'; x.lineWidth = 2;
+    x.fillStyle = ally ? 'rgba(80,112,116,0.28)' : 'rgba(12,9,20,0.5)'; x.fillRect(0, yy - 10, W, 20);
+    x.strokeStyle = ally ? 'rgba(22,118,128,0.5)' : 'rgba(190,80,100,0.35)'; x.lineWidth = 2;
     x.beginPath(); x.moveTo(0, yy - 10); x.lineTo(W, yy - 10); x.moveTo(0, yy + 10); x.lineTo(W, yy + 10); x.stroke();
     for (let px = 24; px < W; px += 54) {
-      x.fillStyle = 'rgba(220,150,150,0.42)'; x.beginPath(); x.ellipse(px, yy, 3, 6, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = ally ? 'rgba(40,132,140,0.55)' : 'rgba(220,150,150,0.42)'; x.beginPath(); x.ellipse(px, yy, 3, 6, 0, 0, Math.PI * 2); x.fill();
     }
   }
-  // torn holes revealing alpha
+  // battle-worn tears
   x.globalCompositeOperation = 'destination-out';
-  const holes = [[70, 760, 46, 70, 0.3], [300, 690, 38, 60, 0.7], [430, 830, 34, 55, 0.2], [160, 880, 42, 50, 0.5], [395, 880, 30, 46, 0.1], [36, 560, 28, 44, 0], [480, 640, 24, 40, 0.4], [120, 690, 20, 28, 0.8]];
+  const holes = ally ? [[120, 740, 34, 52, 0.3], [350, 700, 30, 48, 0.7], [250, 860, 24, 38, 0.1], [440, 840, 26, 40, 0.4]] : [[70, 760, 46, 70, 0.3], [300, 690, 38, 60, 0.7], [430, 830, 34, 55, 0.2], [160, 880, 42, 50, 0.5], [395, 880, 30, 46, 0.1], [36, 560, 28, 44, 0], [480, 640, 24, 40, 0.4], [120, 690, 20, 28, 0.8]];
   for (const [hx, hy, rx, ry, rot] of holes) {
     x.save(); x.translate(hx, hy); x.rotate(rot);
     x.beginPath(); x.moveTo(-rx, 0); x.quadraticCurveTo(-rx * 0.2, -ry, rx, -ry * 0.4); x.quadraticCurveTo(rx * 0.5, ry, -rx * 0.8, ry * 0.6); x.closePath(); x.fill();
     x.restore();
   }
-  // torn ragged bottom edge
   x.beginPath(); x.moveTo(0, H);
   for (let px = 0; px <= W; px += 8) {
     const cut = 30 + Math.sin(px * 0.13) * 26 + Math.sin(px * 0.41 + 1.2) * 16 + (rng() - 0.5) * 10;
@@ -97,36 +94,30 @@ function makeEnemyClothTextures() {
   }
   x.lineTo(W, H); x.closePath(); x.fill();
   x.globalCompositeOperation = 'source-over';
-  // frayed pale edges
-  x.strokeStyle = 'rgba(200,165,180,0.22)'; x.lineWidth = 2.5;
+  x.strokeStyle = ally ? 'rgba(235,225,200,0.32)' : 'rgba(200,165,180,0.22)'; x.lineWidth = 2.5;
   x.strokeRect(6, 6, W - 12, H - 12);
   const map = canvasTexture(c, { repeat: false });
   map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
 
-  // emissive map: dark base + burning crimson seams
   const ec = document.createElement('canvas'); ec.width = W; ec.height = H;
   const ex = ec.getContext('2d');
   ex.fillStyle = '#000'; ex.fillRect(0, 0, W, H);
+  const seamCol = ally ? 'rgba(80,235,225,0.85)' : 'rgba(255,64,86,0.95)';
+  const glowCol = ally ? 'rgba(80,235,225,0.25)' : 'rgba(120,10,26,0.95)';
   for (let p = 0; p <= panels; p++) {
     const px = Math.round(p * pw);
     const lg = ex.createLinearGradient(px - 8, 0, px + 8, 0);
-    lg.addColorStop(0, 'rgba(120,10,26,0)'); lg.addColorStop(0.5, 'rgba(255,64,86,0.95)'); lg.addColorStop(1, 'rgba(120,10,26,0)');
+    lg.addColorStop(0, ally ? 'rgba(20,100,110,0)' : 'rgba(120,10,26,0.0)'); lg.addColorStop(0.5, seamCol); lg.addColorStop(1, ally ? 'rgba(20,100,110,0)' : 'rgba(120,10,26,0.0)');
     ex.fillStyle = lg; ex.fillRect(px - 8, 0, 16, H);
   }
-  for (const yy of [190, 390]) {
-    ex.fillStyle = 'rgba(255,60,82,0.75)'; ex.fillRect(0, yy - 2, W, 4);
-  }
-  // glowing vein cracks
-  ex.strokeStyle = 'rgba(255,70,90,0.8)'; ex.lineWidth = 2.5; ex.lineCap = 'round';
-  for (let i = 0; i < 9; i++) {
+  for (const yy of [190, 390]) { ex.fillStyle = seamCol; ex.fillRect(0, yy - 2, W, 4); }
+  ex.strokeStyle = ally ? 'rgba(70,210,205,0.7)' : 'rgba(255,70,90,0.8)'; ex.lineWidth = 2.5; ex.lineCap = 'round';
+  for (let i = 0; i < (ally ? 5 : 9); i++) {
     let px = 40 + rng() * (W - 80), py = 430 + rng() * 500;
     ex.beginPath(); ex.moveTo(px, py);
     for (let k = 0; k < 5; k++) { px += (rng() - 0.5) * 70; py += 16 + rng() * 28; ex.lineTo(px, py); }
     ex.stroke();
   }
-  ex.strokeStyle = 'rgba(255,90,110,0.55)'; ex.lineWidth = 2; ex.setLineDash([5, 7]);
-  for (const off of [-8, 8]) for (let p = 0; p < panels; p++) { const px = p * pw + off; ex.beginPath(); ex.moveTo(px, 0); ex.lineTo(px, H); ex.stroke(); }
-  ex.setLineDash([]);
   const emissive = canvasTexture(ec, { repeat: false });
   emissive.wrapS = emissive.wrapT = THREE.ClampToEdgeWrapping;
   return { map, emissive };
@@ -164,11 +155,11 @@ function makeEnemyHullTextures() {
   return { map: canvasTexture(c), bump: canvasTexture(b, { srgb: false }) };
 }
 
-function makeEnemyFlagTexture() {
+function makeEnemyFlagTexture(ally = false) {
   const W = 512, H = 320;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
-  const rng = mulberry32(7373);
+  const rng = mulberry32(ally ? 7474 : 7373);
   x.clearRect(0, 0, W, H);
   x.save();
   x.beginPath();
@@ -177,7 +168,8 @@ function makeEnemyFlagTexture() {
   for (const [px, py] of tat) x.lineTo(px + (rng() - 0.5) * 12, py);
   x.lineTo(0, 315); x.closePath(); x.clip();
   const g = x.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, '#561324'); g.addColorStop(0.5, '#7c1a2c'); g.addColorStop(1, '#330b17');
+  if (ally) { g.addColorStop(0, '#0b3744'); g.addColorStop(0.5, '#11606c'); g.addColorStop(1, '#062630'); }
+  else { g.addColorStop(0, '#561324'); g.addColorStop(0.5, '#7c1a2c'); g.addColorStop(1, '#330b17'); }
   x.fillStyle = g; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 28; i++) {
     const fx = rng() * W, w = 30 + rng() * 80;
@@ -185,6 +177,21 @@ function makeEnemyFlagTexture() {
     fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(0.5, rng() > 0.5 ? 'rgba(0,0,0,0.28)' : 'rgba(180,60,80,0.15)'); fg.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = fg; x.fillRect(fx, 0, w, H);
   }
+  // emblem (graphic, no lettering): horned skull for raiders, gilded compass star for the ally
+  if (ally) {
+    x.save(); x.translate(250, 160);
+    // radiant compass star
+    x.fillStyle = '#f2c15d'; x.strokeStyle = '#7a4a12'; x.lineWidth = 3; x.lineJoin = 'round';
+    for (let k = 0; k < 8; k++) {
+      const a0 = (k / 8) * Math.PI * 2, a1 = a0 + Math.PI / 8;
+      const len = k % 2 === 0 ? 112 : 62;
+      x.beginPath(); x.moveTo(Math.cos(a0) * len, Math.sin(a0) * len); x.lineTo(Math.cos(a1) * 24, Math.sin(a1) * 24); x.lineTo(Math.cos(a0 + Math.PI / 4) * 24, Math.sin(a0 + Math.PI / 4) * 24); x.closePath(); x.fill(); x.stroke();
+    }
+    x.beginPath(); x.arc(0, 0, 26, 0, 6.29); x.fillStyle = '#fff0c0'; x.fill(); x.stroke();
+    x.strokeStyle = 'rgba(255,236,190,0.85)'; x.lineWidth = 6; x.lineCap = 'round';
+    for (const [yy, ww] of [[134, 86], [156, 62]]) { x.beginPath(); x.moveTo(-ww, yy); x.quadraticCurveTo(-ww / 2, yy - 18, 0, yy); x.quadraticCurveTo(ww / 2, yy + 18, ww, yy); x.stroke(); }
+    x.restore();
+  } else {
   // horned skull sigil (graphic, no lettering)
   x.save(); x.translate(248, 160);
   // horns
@@ -214,6 +221,8 @@ function makeEnemyFlagTexture() {
   for (let tx = -34; tx <= 34; tx += 17) { x.beginPath(); x.moveTo(tx, 62); x.lineTo(tx, 108); x.stroke(); }
   x.beginPath(); x.moveTo(-50, 64); x.lineTo(50, 64); x.stroke();
   x.restore();
+  }
+
   // grime
   const eg = x.createLinearGradient(0, 0, 0, H);
   eg.addColorStop(0, 'rgba(0,0,0,0.25)'); eg.addColorStop(0.3, 'rgba(0,0,0,0)'); eg.addColorStop(0.8, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,0.4)');
@@ -294,8 +303,10 @@ function buildTemplate() {
   const sailParams = [];
   const goldGlowTex = makeGlowTexture();
   const hullTex = makeEnemyHullTextures();
-  const cloth = makeEnemyClothTextures();
-  const flagTex = makeEnemyFlagTexture();
+  const cloth = makeEnemyClothTextures(false);
+  const clothAlly = makeEnemyClothTextures(true);
+  const flagTex = makeEnemyFlagTexture(false);
+  const flagTexAlly = makeEnemyFlagTexture(true);
   const ropeTex = makeRopeTextures();
   const M = {};
   M.hull = new THREE.MeshStandardMaterial({ map: hullTex.map, bumpMap: hullTex.bump, bumpScale: 0.9, color: 0xc4a8b8, roughness: 0.68, metalness: 0.03, side: THREE.DoubleSide, envMapIntensity: 0.45 });
@@ -312,6 +323,11 @@ function buildTemplate() {
     color: 0xffffff, roughness: 0.88, metalness: 0.0, side: THREE.DoubleSide, envMapIntensity: 0.25,
   });
   M.flag = new THREE.MeshStandardMaterial({ map: flagTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9, metalness: 0, color: 0xfff0f0, emissive: 0xa2182d, emissiveIntensity: 0.8 });
+  M.sailAlly = new THREE.MeshStandardMaterial({
+    map: clothAlly.map, alphaTest: 0.35, emissiveMap: clothAlly.emissive, emissive: 0x6ff2e4, emissiveIntensity: 0.6,
+    color: 0xffffff, roughness: 0.9, metalness: 0.0, side: THREE.DoubleSide, envMapIntensity: 0.3,
+  });
+  M.flagAlly = new THREE.MeshStandardMaterial({ map: flagTexAlly, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9, metalness: 0, color: 0xfff6e2, emissive: 0x1a7a86, emissiveIntensity: 0.55 });
 
   // 1) hull shell + transom + keel/stem
   {
@@ -647,8 +663,13 @@ function buildTemplate() {
 export function createEnemyFactory() {
   const T = buildTemplate();
   const sharedHaloMat = new THREE.SpriteMaterial({ map: T.glowTex, color: new THREE.Color().setRGB(1.0, 0.24, 0.10), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.44 });
+  const allyHaloMat = new THREE.SpriteMaterial({ map: T.glowTex, color: new THREE.Color().setRGB(0.45, 0.95, 0.95), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.46 });
 
-  function createInstance() {
+  function createInstance(variant = 'enemy') {
+    const ally = variant === 'ally';
+    const sailMat = ally ? T.M.sailAlly : T.M.sail;
+    const flagMat = ally ? T.M.flagAlly : T.M.flag;
+    const haloMat = ally ? allyHaloMat : sharedHaloMat;
     const group = new THREE.Group();
     for (const p of T.parts) {
       const m = new THREE.Mesh(p.geo, p.mat);
@@ -668,7 +689,7 @@ export function createEnemyFactory() {
         uv.setXY(i, sp.kind === 'square' ? u * 0.5 + 0.5 : 0.08 + u * 0.84, 1 - v);
       }
       uv.needsUpdate = true;
-      const mesh = new THREE.Mesh(geo, T.M.sail);
+      const mesh = new THREE.Mesh(geo, sailMat);
       if (sp.kind === 'square') { mesh.position.copy(sp.pivot); mesh.rotation.y = sp.brace; }
       mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
       group.add(mesh);
@@ -687,7 +708,7 @@ export function createEnemyFactory() {
         us[i] = u; vs[i] = v; uv.setXY(i, u, 1 - v);
       }
       uv.needsUpdate = true;
-      const mesh = new THREE.Mesh(geo, T.M.flag);
+      const mesh = new THREE.Mesh(geo, flagMat);
       mesh.position.copy(anchor); mesh.rotation.y = -Math.PI / 2; mesh.castShadow = true; mesh.frustumCulled = false;
       group.add(mesh);
       flag = { mesh, geo, us, vs, L: 4.2, H: 2.55, phase: 1.3 };
@@ -695,7 +716,7 @@ export function createEnemyFactory() {
     // glowing halos
     const halos = [];
     for (const sx of [-1.72, 1.72]) {
-      const sp = new THREE.Sprite(sharedHaloMat);
+      const sp = new THREE.Sprite(haloMat);
       sp.position.set(sx * 0.82, 7.6, -11.55); sp.scale.setScalar(2.2); sp.renderOrder = 4; group.add(sp);
       halos.push(sp);
     }
@@ -758,5 +779,5 @@ export function createEnemyFactory() {
     }
   }
 
-  return { createInstance, updateVisual, ports: T.enemyPorts, tris: T.tris };
+  return { createInstance, createAllyInstance: () => createInstance('ally'), updateVisual, ports: T.enemyPorts, tris: T.tris };
 }
