@@ -1,0 +1,33 @@
+{
+  "name": "pirate-sunset-3d",
+  "version": "1.1.0",
+  "description": "Single-file procedural 3D pirate-ship sunset naval game (Three.js / WebGL2).",
+  "license": "MIT",
+  "homepage": "https://huagechen-lab.github.io/pirate-sunset-3d/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huagechen-lab/pirate-sunset-3d.git"
+  },
+  "bugs": {
+    "url": "https://github.com/huagechen-lab/pirate-sunset-3d/issues"
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "keywords": [
+    "threejs",
+    "webgl",
+    "game",
+    "procedural",
+    "shaders",
+    "pirates",
+    "ocean"
+  ],
+  "dependencies": {
+    "esbuild": "^0.24.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}
