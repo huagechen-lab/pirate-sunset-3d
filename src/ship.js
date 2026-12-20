@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {
   GeoBucket, composeM, basisM, addTube, tubeGeo, addRope, sagPoints, latheGeo, addLathe,
   addSparMatrix, makeHullTextures, makeDeckTextures, makeSailTextures, makeFlagTexture,
-  makePennantTexture, makeWindowTexture, makeRopeTextures, makeGlowTexture, mulberry32, clamp, lerp, smoothstep,
+  makePennantTexture, makeWindowTexture, makeRopeTextures, makeGlowTexture, makeHullLetteringTexture, mulberry32, clamp, lerp, smoothstep,
 } from './utils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -369,6 +369,32 @@ function finishShip(ctx) {
   }
 
   // ---------------- 2. HULL TRIM, WALES, BALUSTRADE ----------------
+  // Gilded broadside nameplate: "DeepSeek 1214" conforming to the hull curve on both sides
+  {
+    const letterTex = makeHullLetteringTexture();
+    letterTex.anisotropy = 8;
+    const letterMat = new THREE.MeshStandardMaterial({
+      map: letterTex, transparent: true, alphaTest: 0.025, roughness: 0.42, metalness: 0.32,
+      emissive: 0xffc36a, emissiveMap: letterTex, emissiveIntensity: 0.58, envMapIntensity: 1.2,
+      side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false,
+    });
+    const z0 = -10.85, z1 = -0.55, v0 = 0.585, v1 = 0.782, off = 0.125;
+    for (const side of [-1, 1]) {
+      const nu = 34, nv = 4;
+      const decal = gridGeo(nu, nv, (u, vr) => {
+        // Starboard (viewed from +X): bow is on the viewer's left, so u runs bow -> stern.
+        // Port (viewed from -X): stern is on the viewer's left, so u runs stern -> bow.
+        const z = side > 0 ? lerp(z1, z0, u) : lerp(z0, z1, u);
+        const v = lerp(v0, v1, vr);
+        return hullPoint(z, v, side, off);
+      }, (u, vr) => [u, vr], false);
+      const mesh = new THREE.Mesh(decal, letterMat);
+      mesh.name = side > 0 ? 'hull-lettering-starboard' : 'hull-lettering-port';
+      mesh.castShadow = false; mesh.receiveShadow = false;
+      mesh.renderOrder = 2;
+      group.add(mesh);
+    }
+  }
   {
     // painted crimson gun stripe and gold inlay
     ribbonBand(B.red, 0.665, 0.735, 0.045, -12.9, 11.9, 60);

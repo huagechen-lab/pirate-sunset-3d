@@ -317,6 +317,81 @@ export function makeDeckTextures() {
   return { map: canvasTexture(c), bump: canvasTexture(b, { srgb: false }) };
 }
 
+export function makeHullLetteringTexture() {
+  // Painted nameplate for both broadsides of the main ship: "DeepSeek 1214"
+  const W = 2048, H = 256;
+  const c = makeCanvas(W, H), x = c.getContext('2d');
+  const rng = mulberry32(1214);
+  x.clearRect(0, 0, W, H);
+  const m = 18, w = W - m * 2, h = H - m * 2, r = 64;
+  // deep lacquer plaque with a soft bevelled edge
+  const plaque = () => { x.beginPath(); x.moveTo(m + r, m); x.arcTo(m + w, m, m + w, m + h, r); x.arcTo(m + w, m + h, m, m + h, r); x.arcTo(m, m + h, m, m, r); x.arcTo(m, m, m + w, m, r); x.closePath(); };
+  const pg = x.createLinearGradient(0, m, 0, m + h);
+  pg.addColorStop(0, '#3a0b13'); pg.addColorStop(0.16, '#260910'); pg.addColorStop(0.55, '#1a060c'); pg.addColorStop(0.86, '#270910'); pg.addColorStop(1, '#120408');
+  plaque(); x.fillStyle = pg; x.fill();
+  x.save(); plaque(); x.clip();
+  // lacquer sheen + subtle brushed grain
+  const sheen = x.createLinearGradient(0, 0, W, 0);
+  sheen.addColorStop(0, 'rgba(0,0,0,0.35)'); sheen.addColorStop(0.12, 'rgba(255,170,120,0.06)'); sheen.addColorStop(0.5, 'rgba(255,190,130,0.11)'); sheen.addColorStop(0.88, 'rgba(255,170,120,0.06)'); sheen.addColorStop(1, 'rgba(0,0,0,0.35)');
+  x.fillStyle = sheen; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 60; i++) {
+    const yy = m + rng() * h; x.strokeStyle = rng() > 0.5 ? 'rgba(255,180,120,0.05)' : 'rgba(0,0,0,0.16)'; x.lineWidth = 1 + rng() * 2.5;
+    x.beginPath(); x.moveTo(m, yy); x.bezierCurveTo(W * 0.3, yy + (rng() - 0.5) * 10, W * 0.7, yy + (rng() - 0.5) * 10, W - m, yy); x.stroke();
+  }
+  // gold double border
+  const goldH = x.createLinearGradient(0, 0, W, 0);
+  goldH.addColorStop(0, '#9a6320'); goldH.addColorStop(0.18, '#f3c36a'); goldH.addColorStop(0.42, '#ffe7ac'); goldH.addColorStop(0.6, '#e8ad4e'); goldH.addColorStop(0.82, '#ffdf98'); goldH.addColorStop(1, '#8f5a1c');
+  x.lineJoin = 'round';
+  x.strokeStyle = 'rgba(0,0,0,0.55)'; x.lineWidth = 13; x.beginPath(); x.moveTo(m + 14 + r, m + 14); x.arcTo(m + w - 14, m + 14, m + w - 14, m + h - 14, r); x.arcTo(m + w - 14, m + h - 14, m + 14, m + h - 14, r); x.arcTo(m + 14, m + h - 14, m + 14, m + 14, r); x.arcTo(m + 14, m + 14, m + w - 14, m + 14, r); x.closePath(); x.stroke();
+  x.strokeStyle = goldH; x.lineWidth = 6; x.beginPath(); x.moveTo(m + 14 + r, m + 14); x.arcTo(m + w - 14, m + 14, m + w - 14, m + h - 14, r); x.arcTo(m + w - 14, m + h - 14, m + 14, m + h - 14, r); x.arcTo(m + 14, m + h - 14, m + 14, m + 14, r); x.arcTo(m + 14, m + 14, m + w - 14, m + 14, r); x.closePath(); x.stroke();
+  x.strokeStyle = 'rgba(245,194,104,0.55)'; x.lineWidth = 2; x.beginPath(); x.moveTo(m + 30 + r, m + 30); x.arcTo(m + w - 30, m + 30, m + w - 30, m + h - 30, r * 0.7); x.arcTo(m + w - 30, m + h - 30, m + 30, m + h - 30, r * 0.7); x.arcTo(m + 30, m + h - 30, m + 30, m + 30, r * 0.7); x.arcTo(m + 30, m + 30, m + w - 30, m + 30, r * 0.7); x.closePath(); x.stroke();
+  x.restore();
+
+  // lettering
+  const text = 'DeepSeek 1214';
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  let fs = 188;
+  x.font = `700 ${fs}px Georgia, "Times New Roman", "Palatino Linotype", serif`;
+  let tw = x.measureText(text).width;
+  const target = 1580;
+  let sx = Math.min(1.32, target / tw);
+  if (sx < 0.9) { fs *= 0.94; x.font = `700 ${fs}px Georgia, "Times New Roman", "Palatino Linotype", serif`; tw = x.measureText(text).width; sx = Math.min(1.32, target / tw); }
+  const drawW = tw * sx;
+  const cx = W / 2, cy = H / 2 + 6;
+  // side ornaments: small compass diamonds + curls outside the lettering
+  const orn = (ox, dir) => {
+    x.save(); x.translate(ox, cy - 2); x.scale(dir, 1); x.strokeStyle = '#e2ad55'; x.fillStyle = '#f6cc72'; x.lineWidth = 4; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(-4, 0); x.bezierCurveTo(18, -34, 46, -26, 42, -4); x.bezierCurveTo(38, 12, 16, 8, 18, -6); x.stroke();
+    x.beginPath(); x.moveTo(-4, 0); x.bezierCurveTo(18, 34, 46, 26, 42, 4); x.bezierCurveTo(38, -12, 16, -8, 18, 6); x.stroke();
+    x.beginPath(); x.moveTo(-30, 0); x.lineTo(-8, -13); x.lineTo(8, 0); x.lineTo(-8, 13); x.closePath(); x.fill();
+    x.fillStyle = '#fff1c4'; x.beginPath(); x.arc(18, 0, 4, 0, 6.29); x.fill();
+    x.restore();
+  };
+  const leftEnd = cx - drawW / 2, rightEnd = cx + drawW / 2;
+  orn(leftEnd - 58, 1); orn(rightEnd + 58, -1);
+  x.save(); x.translate(cx, cy); x.scale(sx, 1); x.font = `700 ${fs}px Georgia, "Times New Roman", "Palatino Linotype", serif`;
+  // dark carved shadow + outline
+  x.shadowColor = 'rgba(0,0,0,0.85)'; x.shadowBlur = 10; x.shadowOffsetY = 6; x.shadowOffsetX = 0;
+  x.strokeStyle = '#2a0b06'; x.lineWidth = 18; x.strokeText(text, 0, 0);
+  x.shadowColor = 'transparent'; x.shadowBlur = 0; x.shadowOffsetY = 0;
+  x.strokeStyle = '#7a4818'; x.lineWidth = 8; x.strokeText(text, 0, 0);
+  // gilded fill with a crisp bright top bevel
+  const tg = x.createLinearGradient(0, -fs * 0.5, 0, fs * 0.52);
+  tg.addColorStop(0, '#fff7db'); tg.addColorStop(0.30, '#ffe19a'); tg.addColorStop(0.55, '#f4bb57'); tg.addColorStop(0.80, '#cf8a2b'); tg.addColorStop(1, '#ffe2a0');
+  x.fillStyle = tg; x.fillText(text, 0, 0);
+  x.strokeStyle = 'rgba(255,246,210,0.55)'; x.lineWidth = 2.2; x.strokeText(text, 0, -2.5);
+  // tiny worn highlights & speckles on gilding
+  x.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < 90; i++) {
+    x.fillStyle = rng() > 0.5 ? 'rgba(255,250,225,0.16)' : 'rgba(90,45,10,0.2)';
+    x.fillRect(-tw / 2 + rng() * tw, -fs * 0.45 + rng() * fs * 0.9, 2 + rng() * 9, 1.5 + rng() * 2.5);
+  }
+  x.restore();
+  const t = canvasTexture(c, { repeat: false });
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}
+
 export function makeSailTextures() {
   const W = 512, H = 1024;
   const rng = mulberry32(9001);
